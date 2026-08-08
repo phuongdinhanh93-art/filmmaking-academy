@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Editor/IDE
+.vscode/
+.idea/
+
+# Environment / secrets
+.env
+.env.*
+*.pem
+*.key
+credentials/
+
+# Dependencies (not used by this static site, kept as a guard)
+node_modules/

@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Chỉnh Sửa Ánh Sáng &amp; Màu Sắc Cơ Bản</title>
+<style>
+:root{
+  --bg:#090909; --surface:#111315; --card:#17191C; --card-2:#1F2226;
+  --border:rgba(255,255,255,.08); --border-2:rgba(255,255,255,.16);
+  --text:#F5F5F5; --text-2:#B7BDC7; --muted:#7D8590;
+  --accent:#3B82F6; --accent-2:#FFB020; --danger:#EF4444; --success:#22C55E;
+  --radius:20px; --radius-lg:26px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --card-grad:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+  --shadow:0 24px 60px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.05);
+  --shadow-hover:0 34px 74px -26px rgba(0,0,0,.9), 0 0 0 1px rgba(59,130,246,.22), inset 0 1px 0 rgba(255,255,255,.09);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Inter,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.7;-webkit-font-smoothing:antialiased;position:relative;overflow-x:hidden}
+img{max-width:100%}
+
+/* ambient cinematic background: radial glow + drifting blobs + vignette + grain */
+.ambient{position:fixed;inset:0;z-index:-2;pointer-events:none;overflow:hidden;
+  background:
+   radial-gradient(1200px 720px at 12% -8%, rgba(59,130,246,.10), transparent 60%),
+   radial-gradient(1000px 620px at 100% 0%, rgba(255,176,32,.05), transparent 55%),
+   radial-gradient(1000px 1000px at 50% 128%, rgba(59,130,246,.05), transparent 60%),
+   var(--bg);}
+.ambient::after{content:"";position:absolute;inset:0;
+  background:radial-gradient(120% 120% at 50% 50%, transparent 62%, rgba(0,0,0,.55) 100%);}
+.blob{position:absolute;border-radius:50%;filter:blur(90px);opacity:.55}
+.b1{width:540px;height:540px;left:-140px;top:-160px;background:radial-gradient(circle,rgba(59,130,246,.30),transparent 70%);animation:drift1 36s var(--ease) infinite}
+.b2{width:480px;height:480px;right:-160px;top:22%;background:radial-gradient(circle,rgba(255,176,32,.14),transparent 70%);animation:drift2 44s var(--ease) infinite}
+.grain{position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");}
+
+/* layout */
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+section{padding:104px 0;position:relative}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-2);background:rgba(255,176,32,.07);border:1px solid rgba(255,176,32,.18);padding:7px 15px;border-radius:100px;margin-bottom:22px}
+h1{font-size:clamp(2.6rem,6vw,4.7rem);font-weight:800;letter-spacing:-.038em;line-height:1.02;color:#fff}
+h2{font-size:clamp(2rem,4vw,3.1rem);font-weight:800;letter-spacing:-.03em;line-height:1.08;color:#fff}
+h3{font-size:1.3rem;font-weight:700;letter-spacing:-.01em;color:#fff}
+p{color:var(--text-2)}
+.lead{font-size:1.2rem;color:var(--text-2);max-width:640px;font-weight:450}
+b,strong{color:#fff;font-weight:700}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:60;background:rgba(9,9,9,.62);backdrop-filter:saturate(160%) blur(18px);-webkit-backdrop-filter:saturate(160%) blur(18px);border-bottom:1px solid var(--border)}
+.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;color:#fff;font-size:.95rem;letter-spacing:-.01em}
+.brand svg{width:26px;height:26px}
+.navlinks{display:flex;gap:4px}
+.navlinks a{font-size:.84rem;font-weight:600;color:var(--muted);text-decoration:none;padding:7px 13px;border-radius:100px;transition:color .2s var(--ease),background .2s var(--ease)}
+.navlinks a:hover{color:#fff;background:rgba(255,255,255,.05)}
+@media(max-width:720px){.navlinks{display:none}}
+
+/* hero */
+.hero{text-align:center;padding:130px 0 96px}
+.hero .lead{margin:24px auto 0}
+.hero-stage{margin:58px auto 0;max-width:600px}
+.badges{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:40px}
+.badge{display:flex;align-items:center;gap:8px;background:var(--card-grad);border:1px solid var(--border);border-radius:100px;padding:9px 16px;font-size:.85rem;font-weight:600;color:var(--text-2);box-shadow:var(--shadow)}
+.badge svg{width:16px;height:16px}
+
+/* shared glass surfaces */
+.mini,.block,.diagram,.tc,.info,.flow,.ba .panel,.mtable,.summary-table{
+  background:var(--card-grad);border:1px solid var(--border);box-shadow:var(--shadow)}
+.mini,.block,.tc{border-radius:var(--radius);padding:24px;transition:transform .22s var(--ease),border-color .22s var(--ease),box-shadow .22s var(--ease)}
+.mini:hover,.block:hover,.tc:hover{transform:translateY(-4px);border-color:var(--border-2);box-shadow:var(--shadow-hover)}
+.mini:active,.tc:active{transform:scale(.985)}
+
+/* intro cards */
+.grid2{display:grid;grid-template-columns:1.05fr .95fr;gap:46px;align-items:center}
+@media(max-width:860px){.grid2{grid-template-columns:1fr;gap:34px}}
+.cardset{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.mini .ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.2);margin-bottom:15px}
+.mini .ico svg{width:22px;height:22px}
+.mini h4{font-size:1rem;font-weight:700;color:#fff;margin-bottom:4px}
+.mini p{font-size:.9rem;color:var(--muted)}
+
+/* timeline */
+.timeline{position:relative;margin-top:50px;padding-left:8px}
+.timeline::before{content:"";position:absolute;left:19px;top:8px;bottom:8px;width:1.5px;background:linear-gradient(var(--accent),var(--accent-2))}
+.tl-item{position:relative;padding:0 0 36px 58px}
+.tl-item:last-child{padding-bottom:0}
+.tl-dot{position:absolute;left:8px;top:2px;width:24px;height:24px;border-radius:50%;background:var(--surface);border:1.5px solid var(--accent);display:grid;place-items:center;box-shadow:0 0 16px rgba(59,130,246,.4)}
+.tl-dot::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent-2)}
+.tl-year{font-size:.78rem;font-weight:700;color:var(--accent);letter-spacing:.06em}
+.tl-item h4{font-size:1.05rem;font-weight:700;color:#fff;margin-top:2px}
+.tl-item p{font-size:.95rem;color:var(--muted);margin-top:4px}
+
+/* technique sections */
+.tech{border-top:1px solid var(--border)}
+.tech-head{display:flex;align-items:flex-start;gap:22px;margin-bottom:16px}
+.tech-num{flex:none;font-size:1rem;font-weight:800;color:#fff;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(59,130,246,.9),rgba(37,99,235,.7));border:1px solid rgba(59,130,246,.5);box-shadow:0 10px 30px -8px rgba(59,130,246,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+.tech-title .vn{font-size:1.02rem;color:var(--muted);font-weight:500;margin-top:3px}
+
+/* diagram — blueprint surface */
+.diagram{border-radius:var(--radius-lg);padding:28px;margin:30px 0;overflow:hidden;position:relative;
+  background:
+   linear-gradient(rgba(255,255,255,.022),rgba(255,255,255,.004)),
+   repeating-linear-gradient(0deg, transparent 0 27px, rgba(255,255,255,.028) 27px 28px),
+   repeating-linear-gradient(90deg, transparent 0 27px, rgba(255,255,255,.028) 27px 28px),
+   #0c0e10;}
+.diagram svg{display:block;width:100%;height:auto;position:relative;z-index:1}
+.dcap{text-align:center;font-size:.85rem;color:var(--muted);margin-top:16px;font-weight:500;position:relative;z-index:1}
+
+/* teaching blocks */
+.blocks{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+@media(max-width:760px){.blocks{grid-template-columns:1fr}}
+.block .lbl{display:flex;align-items:center;gap:9px;font-weight:700;color:#fff;font-size:1rem;margin-bottom:9px}
+.block .lbl svg{width:20px;height:20px;flex:none}
+.block p{font-size:.94rem;color:var(--text-2)}
+.block ul{list-style:none;font-size:.94rem;color:var(--text-2)}
+.block li{position:relative;padding-left:20px;margin-top:7px}
+.block li::before{content:"";position:absolute;left:2px;top:9px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.span2{grid-column:1/-1}
+
+/* meaning table */
+.mtable{width:100%;border-collapse:collapse;margin-top:26px;border-radius:16px;overflow:hidden}
+.mtable th{background:rgba(255,255,255,.04);color:var(--text-2);text-align:left;padding:14px 18px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700}
+.mtable td{padding:14px 18px;border-top:1px solid var(--border);font-size:.94rem;vertical-align:top;color:var(--text-2)}
+.mtable td:first-child{font-weight:700;color:#fff;white-space:nowrap}
+
+/* callout boxes */
+.box{border-radius:16px;padding:20px 22px;margin-top:22px;display:flex;gap:14px;align-items:flex-start}
+.box svg{width:24px;height:24px;flex:none;margin-top:2px}
+.box .t{font-weight:700;margin-bottom:3px;color:#fff}
+.box p{font-size:.92rem;color:var(--text-2)}
+.box.tip{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.24)}
+.box.warn{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.26)}
+.box.brand{background:rgba(255,176,32,.08);border:1px solid rgba(255,176,32,.26)}
+
+/* flow */
+.flow{border:1px dashed rgba(59,130,246,.35);border-radius:18px;padding:26px;margin-top:24px}
+.flow .fh{font-weight:700;color:#fff;margin-bottom:16px;display:flex;align-items:center;gap:9px}
+.flow .fh svg{width:20px;height:20px}
+.chain{display:flex;flex-direction:column;align-items:center}
+.step{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.24);color:#cfe0ff;font-weight:600;padding:12px 20px;border-radius:12px;text-align:center;font-size:.93rem;max-width:470px}
+.step.emph{background:rgba(255,176,32,.1);border-color:rgba(255,176,32,.3);color:#ffdd99}
+.arrow-d{color:var(--accent);height:26px;display:grid;place-items:center;animation:bob 2.4s ease-in-out infinite}
+.arrow-d svg{width:18px;height:18px}
+
+/* before / after */
+.ba{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin-top:24px}
+@media(max-width:640px){.ba{grid-template-columns:1fr}}
+.ba .panel{border-radius:16px;padding:20px;text-align:center}
+.ba .panel .tag{font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.ba .panel svg{width:100%;height:120px}
+.ba .panel .cap{font-size:.86rem;color:var(--text-2);margin-top:12px;font-weight:600}
+.ba .midarrow{display:grid;place-items:center;color:var(--accent-2)}
+.ba .midarrow svg{width:32px;height:32px}
+@media(max-width:640px){.ba .midarrow{transform:rotate(90deg);justify-self:center}}
+
+/* infographic meter */
+.info{border-radius:18px;padding:24px;margin-top:24px}
+.info .ih{font-weight:700;color:#fff;margin-bottom:18px;display:flex;align-items:center;gap:9px}
+.info .ih svg{width:20px;height:20px}
+.meter{display:grid;grid-template-columns:110px 1fr;gap:14px 16px;align-items:center}
+.meter .k{font-size:.9rem;font-weight:700;color:#fff}
+.meter .barwrap{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:100px;height:34px;overflow:hidden}
+.meter .bar{height:100%;border-radius:100px;display:flex;align-items:center;padding:0 14px;color:#0b0c0e;font-size:.82rem;font-weight:700;white-space:nowrap}
+.bar.slow{background:linear-gradient(90deg,#2563EB,#3B82F6);color:#eaf1ff}
+.bar.fast{background:linear-gradient(90deg,#FFB020,#F59E0B)}
+
+/* summary */
+.summary{background:linear-gradient(180deg,#0b0d0f,#070708);border-top:1px solid var(--border)}
+.summary-table{width:100%;border-collapse:collapse;margin-top:40px;font-size:.9rem;border-radius:16px;overflow:hidden}
+.summary-table th{background:rgba(255,255,255,.03);color:var(--accent);text-align:left;padding:16px;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;font-weight:700}
+.summary-table td{padding:15px 16px;border-top:1px solid var(--border);vertical-align:top;color:var(--text-2)}
+.summary-table td:first-child{font-weight:800;color:#fff}
+.summary-table tr{transition:background .2s var(--ease)}
+.summary-table tbody tr:hover td{background:rgba(59,130,246,.06)}
+.summary-wrap{overflow-x:auto}
+.summary-table .emo{color:var(--accent-2)}
+
+/* teaser */
+.teaser{text-align:center}
+.teaser .cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:640px;margin:34px auto 0}
+@media(max-width:560px){.teaser .cards{grid-template-columns:1fr}}
+.teaser .tc{text-align:left}
+.teaser .tc svg{width:38px;height:38px;margin-bottom:12px}
+.teaser .tc h4{font-size:1.1rem;color:#fff;font-weight:700}
+.teaser .tc p{font-size:.9rem;color:var(--muted);margin-top:5px}
+.teaser .soon{display:inline-block;margin-top:12px;font-size:.7rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent-2);background:rgba(255,176,32,.09);border:1px solid rgba(255,176,32,.2);padding:4px 11px;border-radius:100px}
+
+footer{text-align:center;padding:64px 24px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--border);background:var(--surface)}
+
+/* ---------------- camera-style motion library ---------------- */
+@keyframes reveal{from{opacity:0;transform:translateY(28px) scale(.985);filter:blur(7px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes drift1{0%,100%{transform:translate(0,0)}50%{transform:translate(64px,44px)}}
+@keyframes drift2{0%,100%{transform:translate(0,0)}50%{transform:translate(-54px,64px)}}
+@keyframes bob{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes dolly{0%,100%{transform:translateX(0)}50%{transform:translateX(60px)}}      /* dolly slide */
+@keyframes focusSweep{0%,100%{transform:translateX(-30px)}50%{transform:translateX(30px)}} /* focus plane */
+@keyframes dofBreathe{0%,100%{opacity:.25;transform:scaleY(.9)}50%{opacity:.6;transform:scaleY(1.1)}}
+@keyframes parallax{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes glow{0%,100%{opacity:.35}50%{opacity:.9}}
+@keyframes dash{to{stroke-dashoffset:-28}}
+@keyframes rise{0%,100%{transform:translateY(34px)}50%{transform:translateY(-2px)}}
+.anim-dolly{animation:dolly 6s var(--ease) infinite}
+.anim-focus{transform-box:fill-box;transform-origin:center;animation:focusSweep 7s var(--ease) infinite}
+.anim-dof{transform-box:fill-box;transform-origin:center;animation:dofBreathe 5s ease-in-out infinite}
+.anim-parallax{animation:parallax 6s ease-in-out infinite}
+.anim-glow{animation:glow 4.5s ease-in-out infinite}
+.anim-dash{stroke-dasharray:8 8;animation:dash 1.6s linear infinite}
+.anim-rise{animation:rise 5s ease-in-out infinite}
+.anim-pulse{animation:glow 3s ease-in-out infinite}
+
+/* scroll reveal (JS enhances; visible without JS) */
+.js .reveal{opacity:0}
+.js .reveal.in{animation:reveal .8s var(--ease) forwards}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1}
+  html{scroll-behavior:auto}
+}
+
+/* ---------------- app-like components: case study / recap / quiz / practice ---------------- */
+.casestudy{background:var(--card-grad);border:1px solid var(--border);border-radius:var(--radius-lg);padding:26px;margin-top:24px;box-shadow:var(--shadow)}
+.casestudy .cs-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+.casestudy h4{color:#fff;font-size:1.15rem;font-weight:700}
+.casestudy p{color:var(--text-2);font-size:.95rem;margin-top:8px}
+.casestudy .cs-quote{margin-top:14px;padding-left:16px;border-left:2px solid var(--accent-2);color:var(--text-2);font-style:italic;font-size:.95rem}
+.tagchip{font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.24);padding:4px 11px;border-radius:100px;display:inline-block}
+
+.recap{display:flex;gap:14px;align-items:flex-start;margin-top:24px;padding:18px 20px;border-radius:14px;background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.2)}
+.recap svg{width:22px;height:22px;flex:none;margin-top:1px;stroke:var(--success);fill:none}
+.recap .t{font-weight:700;color:#fff;margin-bottom:2px}
+.recap p{font-size:.92rem;color:var(--text-2)}
+
+.quiz{background:var(--card-grad);border:1px solid var(--border);border-radius:var(--radius-lg);padding:26px;margin-top:24px;box-shadow:var(--shadow)}
+.quiz .q{font-weight:700;color:#fff;font-size:1.05rem;margin:10px 0 16px;letter-spacing:-.01em}
+.quiz .opts{display:grid;gap:10px}
+.quiz .opt{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--border);color:var(--text);font-size:.93rem;font-weight:500;cursor:pointer;transition:transform .2s var(--ease),border-color .2s var(--ease),background .2s var(--ease);font-family:inherit}
+.quiz .opt:hover:not([disabled]){border-color:var(--border-2);transform:translateY(-2px)}
+.quiz .opt .dot{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--muted);flex:none;display:grid;place-items:center;font-size:.72rem;font-weight:700;color:var(--muted)}
+.quiz .opt.correct{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.5);color:#fff}
+.quiz .opt.correct .dot{border-color:var(--success);background:var(--success);color:#06210f}
+.quiz .opt.wrong{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.45)}
+.quiz .opt.wrong .dot{border-color:var(--danger);color:var(--danger)}
+.quiz .opt[disabled]{cursor:default}
+.quiz .explain{margin-top:14px;padding:14px 16px;border-radius:12px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.22);color:var(--text-2);font-size:.9rem;display:none}
+.quiz .explain.show{display:block;animation:reveal .5s var(--ease)}
+
+.practice{background:linear-gradient(180deg,rgba(255,176,32,.06),rgba(255,176,32,.015));border:1px solid rgba(255,176,32,.24);border-radius:var(--radius-lg);padding:26px;margin-top:24px;box-shadow:var(--shadow)}
+.practice .p-head{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:1.1rem;margin-bottom:6px}
+.practice .p-head svg{width:22px;height:22px;stroke:var(--accent-2);fill:none}
+.practice p{color:var(--text-2);font-size:.94rem}
+.practice ul{list-style:none;margin-top:14px;display:grid;gap:10px}
+.practice li{display:flex;gap:12px;align-items:flex-start;color:var(--text-2);font-size:.94rem;cursor:pointer}
+.practice li .chk{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--muted);flex:none;display:grid;place-items:center;transition:background .2s var(--ease),border-color .2s var(--ease)}
+.practice li .chk svg{width:14px;height:14px;stroke:#06210f;fill:none;opacity:0;transition:opacity .2s var(--ease)}
+.practice li.done .chk{background:var(--success);border-color:var(--success)}
+.practice li.done .chk svg{opacity:1}
+.practice li.done span:last-child{color:var(--muted);text-decoration:line-through}
+</style>
+</head>
+<body>
+<div class="ambient"><span class="blob b1"></span><span class="blob b2"></span></div>
+<div class="grain"></div>
+
+<div class="topbar"><div class="wrap">
+  <div class="brand">
+    <svg viewBox="0 0 64 48" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#3B82F6" stroke-width="3"><rect x="5" y="15" width="38" height="26" rx="4"/><rect x="17" y="8" width="14" height="8" rx="2"/><circle cx="24" cy="28" r="8"/><path d="M43 21l15-6v28l-15-6z"/></svg>
+    COMPOSITION LAB
+  </div>
+  <nav class="navlinks">
+    <a href="#c1">Cân bằng trắng</a><a href="#c2">Tone</a><a href="#c3">Presence</a><a href="#summary">Tổng hợp</a>
+  </nav>
+</div></div>
+
+<header class="hero"><div class="wrap">
+  <span class="eyebrow reveal">NHIẾP ẢNH &amp; ĐIỆN ẢNH · BÀI 02</span>
+  <h1 class="reveal">Chỉnh Sửa Ánh Sáng &amp; Màu Sắc Cơ Bản</h1>
+  <p class="lead reveal">Biến một bức ảnh quá tối hoặc quá sáng thành một bức ảnh vừa đủ — nắm ba nhóm công cụ nền tảng trong Lightroom (và hầu hết mọi phần mềm chỉnh ảnh khác): Cân bằng trắng, Tone, và Presence.</p>
+  <div class="hero-stage reveal">
+    <svg viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <rect x="50" y="90" width="460" height="26" rx="13" stroke="rgba(255,255,255,.2)" stroke-width="1.5"/>
+      <rect x="53" y="93" width="454" height="20" rx="10" fill="url(#toneGrad)"/>
+      <defs>
+        <linearGradient id="toneGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0c0e10"/>
+          <stop offset="50%" stop-color="#7D8590"/>
+          <stop offset="100%" stop-color="#F5F5F5"/>
+        </linearGradient>
+      </defs>
+      <circle class="anim-focus" cx="330" cy="103" r="13" stroke="#FFB020" stroke-width="2" fill="#0c0e10"/>
+      <text x="118" y="150" text-anchor="middle" fill="#7D8590" font-size="12" font-weight="700">SHADOW</text>
+      <text x="440" y="150" text-anchor="middle" fill="#7D8590" font-size="12" font-weight="700">HIGHLIGHT</text>
+      <text x="280" y="60" text-anchor="middle" fill="#7D8590" font-size="13" font-weight="700" letter-spacing="1">TỪ TỐI ĐẾN SÁNG</text>
+    </svg>
+  </div>
+  <div class="badges reveal">
+    <span class="badge">Phân tích vùng sáng/tối</span>
+    <span class="badge">3 nhóm công cụ chính</span>
+    <span class="badge">Ví dụ thực hành trên ảnh áo dài</span>
+  </div>
+</div></header>
+
+<section><div class="wrap grid2">
+  <div class="reveal">
+    <span class="eyebrow">Vì sao quan trọng</span>
+    <h2>Khoảnh khắc chỉ diễn ra một lần — hậu kỳ giúp bạn lấy lại nó.</h2>
+    <p class="lead" style="margin-top:18px">Trước khi chỉnh sửa, phải biết phân tích: đâu là <strong>Highlight</strong> (vùng sáng — nơi ánh sáng chạm trực tiếp) và đâu là <strong>Shadow</strong> (vùng tối — nơi ánh sáng không tới). Sự tương phản giữa hai vùng này tạo nên khối cho bức ảnh, và là nền tảng để hiểu mọi công cụ chỉnh sửa phía sau.</p>
+  </div>
+  <div class="cardset reveal">
+    <div class="mini"><div class="ico"><svg viewBox="0 0 24 24" stroke="#3B82F6" stroke-width="2" fill="none"><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M3 12h3M18 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></div><h4>White Balance</h4><p>Nhiệt độ màu — nóng hay lạnh</p></div>
+    <div class="mini"><div class="ico"><svg viewBox="0 0 24 24" stroke="#3B82F6" stroke-width="2" fill="none"><path d="M4 18h16M4 18a8 8 0 0116 0"/><circle cx="12" cy="18" r="2"/></svg></div><h4>Tone</h4><p>Độ sáng tối theo từng vùng</p></div>
+    <div class="mini"><div class="ico"><svg viewBox="0 0 24 24" stroke="#3B82F6" stroke-width="2" fill="none"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M11 8h5M8 11v5"/></svg></div><h4>Presence</h4><p>Độ nét, độ trong, độ đậm màu</p></div>
+    <div class="mini"><div class="ico"><svg viewBox="0 0 24 24" stroke="#3B82F6" stroke-width="2" fill="none"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 14l5-5 4 4 7-7"/></svg></div><h4>Phân tích trước, chỉnh sau</h4><p>Biết vùng nào cần sửa trước khi bắt tay vào</p></div>
+  </div>
+</div></section>
+
+<!-- ============================== CHAPTER 01 — WHITE BALANCE ============================== -->
+<section class="tech" id="c1"><div class="wrap">
+  <div class="tech-head reveal">
+    <div class="tech-num">01</div>
+    <div class="tech-title">
+      <span class="eyebrow" style="margin-bottom:8px">Bước đầu tiên trong mọi quy trình chỉnh sửa</span>
+      <h2>Cân Bằng Trắng</h2>
+      <div class="vn">White Balance · nhiệt độ màu &amp; sắc thái</div>
+    </div>
+  </div>
+
+  <div class="diagram reveal">
+    <svg viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <rect x="40" y="100" width="380" height="30" rx="15" stroke="rgba(255,255,255,.2)" stroke-width="1.5"/>
+      <rect x="43" y="103" width="374" height="24" rx="12" fill="url(#wbGrad)"/>
+      <defs>
+        <linearGradient id="wbGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#3B82F6"/>
+          <stop offset="50%" stop-color="#7D8590"/>
+          <stop offset="100%" stop-color="#FFB020"/>
+        </linearGradient>
+      </defs>
+      <circle class="anim-focus" cx="230" cy="115" r="15" stroke="#F5F5F5" stroke-width="2.5" fill="#0c0e10"/>
+      <text x="90" y="160" text-anchor="middle" fill="#3B82F6" font-size="12" font-weight="700">LẠNH · XANH</text>
+      <text x="230" y="90" text-anchor="middle" fill="#7D8590" font-size="11" font-weight="700">KELVIN</text>
+      <text x="380" y="160" text-anchor="middle" fill="#FFB020" font-size="12" font-weight="700">NÓNG · VÀNG CAM</text>
+    </svg>
+    <div class="dcap">Kéo thanh nhiệt độ màu về hai hướng — cùng một khung hình, hai cảm giác hoàn toàn khác.</div>
+  </div>
+
+  <div class="blocks reveal">
+    <div class="block"><div class="lbl">Khái niệm</div><p>Công cụ kiểm soát nhiệt độ màu (Temperature) và sắc thái (Tint) của toàn bộ bức ảnh — quyết định bức ảnh nghiêng về tông lạnh (xanh) hay tông nóng (vàng cam).</p></div>
+    <div class="block"><div class="lbl">Cơ chế</div><p>Kéo thanh Temperature về bên trái thêm sắc xanh, tạo cảm giác lạnh hơn; kéo về bên phải thêm sắc vàng cam, tạo cảm giác ấm hơn. Đây là bước đầu tiên nên chỉnh trước khi đụng đến các công cụ khác.</p></div>
+    <div class="block"><div class="lbl">Khi nào dùng</div><ul><li>Ảnh chụp dưới ánh đèn vàng bị ám cam quá mức, cần kéo lạnh lại</li><li>Ảnh chụp trong bóng râm bị ám xanh, cần kéo ấm lại</li><li>Chủ động tạo cảm giác hoàng hôn ấm áp hoặc buổi sáng se lạnh</li></ul></div>
+    <div class="block"><div class="lbl">Tác động</div><p>Ảnh hưởng đến cảm xúc tổng thể của toàn bộ khung hình — tông ấm gợi sự gần gũi, lãng mạn, hoài niệm; tông lạnh gợi sự tĩnh lặng, hiện đại, xa cách.</p></div>
+    <div class="block"><div class="lbl">Ví dụ</div><p>Một bức ảnh chân dung dưới ánh đèn studio vàng sẽ bị ám cam nếu không cân bằng trắng — kéo Temperature về phía lạnh sẽ trả lại màu da tự nhiên.</p></div>
+    <div class="block"><div class="lbl">Sai lầm thường gặp</div><ul><li>Bỏ qua bước cân bằng trắng, chỉnh thẳng vào Tone khiến màu sắc bị lệch ngay từ gốc</li><li>Chỉnh quá tay khiến da người mẫu ngả xanh hoặc vàng bất thường</li></ul></div>
+    <div class="block span2"><div class="lbl">Mẹo của DOP</div><p>Vải áo dài trắng, ngà hoặc pastel cực kỳ nhạy với sai lệch cân bằng trắng — chỉ cần ám nhẹ màu vàng cũng khiến vải trông "cũ" hoặc sai màu thật. Luôn kiểm tra và chỉnh cân bằng trắng đầu tiên trên vùng vải sáng nhất trước khi chỉnh bất kỳ công cụ nào khác.</p></div>
+  </div>
+
+  <table class="mtable reveal">
+    <thead><tr><th>Hướng kéo</th><th>Ý nghĩa kể chuyện</th></tr></thead>
+    <tbody>
+      <tr><td>Về phía lạnh (xanh)</td><td>Tĩnh lặng, hiện đại, có phần xa cách hoặc u ám</td></tr>
+      <tr><td>Về phía nóng (vàng cam)</td><td>Ấm áp, lãng mạn, hoài niệm, gần gũi</td></tr>
+    </tbody>
+  </table>
+
+  <div class="ba reveal">
+    <div class="panel">
+      <div class="tag">Chưa cân bằng</div>
+      <svg viewBox="0 0 160 120" fill="none"><rect x="10" y="10" width="140" height="100" rx="4" fill="rgba(255,176,32,.14)" stroke="rgba(255,176,32,.4)"/><text x="80" y="65" text-anchor="middle" fill="#FFB020" font-size="11" font-weight="700">ÁM VÀNG CAM</text></svg>
+      <div class="cap">Da và vải ngả màu sai</div>
+    </div>
+    <div class="midarrow"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" fill="none"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>
+    <div class="panel">
+      <div class="tag">Đã cân bằng</div>
+      <svg viewBox="0 0 160 120" fill="none"><rect x="10" y="10" width="140" height="100" rx="4" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.25)"/><text x="80" y="65" text-anchor="middle" fill="#F5F5F5" font-size="11" font-weight="700">MÀU TRUNG THỰC</text></svg>
+      <div class="cap">Vải trắng đúng là trắng</div>
+    </div>
+  </div>
+
+  <div class="casestudy reveal">
+    <div class="cs-head"><span class="tagchip">Case Study</span><h4>Kodak Portra 400 — phim màu chuẩn ảnh cưới</h4></div>
+    <p>Dòng phim màu Portra 400 nổi tiếng trong giới nhiếp ảnh cưới nhờ tái tạo tông da ấm, tự nhiên ngay cả dưới ánh sáng hỗn hợp phức tạp. Đặc điểm này đến từ việc phim được thiết kế thiên nhẹ về tông ấm — một bài học kinh điển về việc chọn "điểm cân bằng trắng" có chủ đích thay vì luôn chạy theo độ chính xác tuyệt đối.</p>
+    <div class="cs-quote">Cân bằng trắng không chỉ để "đúng" — mà để chọn đúng cảm xúc bạn muốn kể.</div>
+  </div>
+
+  <div class="recap reveal">
+    <svg viewBox="0 0 24 24" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+    <div><div class="t">Tóm tắt</div><p>Cân bằng trắng kiểm soát nhiệt độ màu tổng thể của bức ảnh và nên được chỉnh đầu tiên, trước khi đụng đến Tone hay Presence.</p></div>
+  </div>
+
+  <div class="quiz reveal">
+    <span class="tagchip">Quiz</span>
+    <div class="q">Kéo thanh Temperature về phía bên trái sẽ tạo hiệu ứng gì?</div>
+    <div class="opts">
+      <button class="opt" data-correct="1"><span class="dot">A</span><span>Thêm sắc xanh, tạo cảm giác lạnh hơn</span></button>
+      <button class="opt" data-correct="0"><span class="dot">B</span><span>Thêm sắc vàng cam, tạo cảm giác ấm hơn</span></button>
+      <button class="opt" data-correct="0"><span class="dot">C</span><span>Tăng độ tương phản của toàn bộ bức ảnh</span></button>
+    </div>
+    <div class="explain">Kéo Temperature về bên trái (giá trị Kelvin thấp hơn) thêm sắc xanh vào bức ảnh — ngược lại kéo phải thêm sắc vàng cam.</div>
+  </div>
+
+  <div class="practice reveal">
+    <div class="p-head"><svg viewBox="0 0 24 24" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Thực hành</div>
+    <p>Mở một tấm ảnh áo dài hoặc chân dung trong app chỉnh ảnh bất kỳ và thử cân bằng trắng.</p>
+    <ul>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Xác định vùng vải trắng hoặc sáng nhất trong ảnh</span></li>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Kéo Temperature cho đến khi vùng đó trông trung thực nhất</span></li>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Thử kéo quá tay về hai hướng để cảm nhận giới hạn</span></li>
+    </ul>
+  </div>
+</div></section>
+
+<!-- ============================== CHAPTER 02 — TONE ============================== -->
+<section class="tech" id="c2"><div class="wrap">
+  <div class="tech-head reveal">
+    <div class="tech-num">02</div>
+    <div class="tech-title">
+      <span class="eyebrow" style="margin-bottom:8px">Nhóm công cụ ảnh hưởng độ sáng tối</span>
+      <h2>Tone — Chỉnh Ánh Sáng</h2>
+      <div class="vn">Exposure · Contrast · Highlights · Shadows · Whites · Blacks</div>
+    </div>
+  </div>
+
+  <div class="diagram reveal">
+    <svg viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <rect x="40" y="110" width="380" height="20" rx="10" fill="url(#toneGrad2)" stroke="rgba(255,255,255,.2)" stroke-width="1"/>
+      <defs>
+        <linearGradient id="toneGrad2" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#0c0e10"/><stop offset="50%" stop-color="#7D8590"/><stop offset="100%" stop-color="#F5F5F5"/>
+        </linearGradient>
+      </defs>
+      <g stroke="rgba(255,255,255,.2)" stroke-width="1" stroke-dasharray="3 4">
+        <line x1="70" y1="95" x2="70" y2="150"/><line x1="150" y1="95" x2="150" y2="150"/>
+        <line x1="310" y1="95" x2="310" y2="150"/><line x1="390" y1="95" x2="390" y2="150"/>
+      </g>
+      <text x="70" y="85" text-anchor="middle" fill="#7D8590" font-size="10" font-weight="700">BLACKS</text>
+      <text x="150" y="85" text-anchor="middle" fill="#7D8590" font-size="10" font-weight="700">SHADOWS</text>
+      <circle class="anim-dof" cx="230" cy="120" r="18" stroke="#FFB020" stroke-width="1.5" fill="none"/>
+      <text x="230" y="70" text-anchor="middle" fill="#FFB020" font-size="10" font-weight="700">EXPOSURE + CONTRAST</text>
+      <text x="310" y="85" text-anchor="middle" fill="#7D8590" font-size="10" font-weight="700">HIGHLIGHTS</text>
+      <text x="390" y="85" text-anchor="middle" fill="#7D8590" font-size="10" font-weight="700">WHITES</text>
+    </svg>
+    <div class="dcap">Exposure &amp; Contrast tác động toàn bộ dải sáng-tối; bốn công cụ còn lại chỉ nhắm vào một vùng riêng.</div>
+  </div>
+
+  <div class="blocks reveal">
+    <div class="block"><div class="lbl">Khái niệm</div><p>Nhóm Tone gồm 6 thông số, chia làm hai loại: công cụ toàn cục (Exposure, Contrast — ảnh hưởng mọi pixel) và công cụ theo vùng (Highlights, Shadows, Whites, Blacks — chỉ nhắm một dải sáng cụ thể).</p></div>
+    <div class="block"><div class="lbl">Cơ chế</div><p>Exposure tăng/giảm độ sáng toàn bộ (trừ vùng đã đen tuyệt đối). Contrast kéo giãn khoảng cách giữa điểm sáng và điểm tối — giảm xuống tạo hiệu ứng "flat" (bằng phẳng, không khói).</p></div>
+    <div class="block"><div class="lbl">Khi nào dùng</div><ul><li>Exposure: ảnh tối/sáng đều toàn khung, cần chỉnh tổng thể trước</li><li>Highlights/Shadows: chỉ cần cứu chi tiết ở một vùng mà không ảnh hưởng phần còn lại</li><li>Whites/Blacks: xác lập điểm trắng và điểm đen tuyệt đối, tạo độ "đanh" cho ảnh</li></ul></div>
+    <div class="block"><div class="lbl">Tác động</div><p>Contrast cao tạo cảm giác mạnh mẽ, kịch tính, sắc nét; Contrast thấp tạo cảm giác mềm mại, mộng mơ. Highlights/Shadows quyết định ảnh còn giữ được chi tiết ở vùng cực sáng/cực tối hay không.</p></div>
+    <div class="block"><div class="lbl">Ví dụ</div><p>Với ảnh biển quá tối: tăng Exposure tổng thể, tăng Shadow để nhân vật rõ nét, thêm Whites để bầu trời tươi và rực rỡ hơn.</p></div>
+    <div class="block"><div class="lbl">Sai lầm thường gặp</div><ul><li>Kéo Highlights về mức tối đa khiến vùng sáng bị "cháy" trắng, mất hết chi tiết</li><li>Kéo Shadow về mức tối đa khiến vùng tối bị "bít đen", mất hết thông tin</li></ul></div>
+    <div class="block span2"><div class="lbl">Mẹo của DOP</div><p>Vải áo dài trắng hoặc ánh kim tuyến rất dễ bị "cháy" (mất chi tiết thêu) khi Exposure quá cao — luôn kéo Highlights xuống trước để cứu lại chi tiết hoa văn trên vùng sáng nhất, thay vì chỉ giảm Exposure toàn bộ khiến cả bức ảnh tối đi.</p></div>
+  </div>
+
+  <table class="mtable reveal">
+    <thead><tr><th>Công cụ</th><th>Ý nghĩa kể chuyện</th></tr></thead>
+    <tbody>
+      <tr><td>Exposure</td><td>Độ sáng tổng thể — chỉnh trước tiên</td></tr>
+      <tr><td>Contrast</td><td>Độ "khói" hay "đanh" — kịch tính hay mềm mại</td></tr>
+      <tr><td>Highlights</td><td>Cứu chi tiết vùng sáng, tránh cháy trắng</td></tr>
+      <tr><td>Shadow</td><td>Cứu chi tiết vùng tối, tránh bít đen</td></tr>
+      <tr><td>Whites</td><td>Điểm trắng tuyệt đối — độ rực của highlight</td></tr>
+      <tr><td>Blacks</td><td>Điểm đen tuyệt đối — độ sâu của shadow</td></tr>
+    </tbody>
+  </table>
+
+  <div class="info reveal">
+    <div class="ih"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M12 3v18"/></svg>Vùng ảnh hưởng của từng công cụ</div>
+    <div class="meter">
+      <div class="k">Exposure</div><div class="barwrap"><div class="bar slow" style="width:100%">Toàn bộ khung hình</div></div>
+      <div class="k">Contrast</div><div class="barwrap"><div class="bar slow" style="width:100%">Toàn bộ khung hình</div></div>
+      <div class="k">Highlights</div><div class="barwrap"><div class="bar fast" style="width:40%">Chỉ vùng sáng</div></div>
+      <div class="k">Shadow</div><div class="barwrap"><div class="bar fast" style="width:40%">Chỉ vùng tối</div></div>
+    </div>
+  </div>
+
+  <div class="flow reveal">
+    <div class="fh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M2 12h20"/></svg>Ví dụ</div>
+    <div class="chain">
+      <div class="step">Ảnh biển quá tối, nhân vật chìm trong bóng</div>
+      <div class="arrow-d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M6 13l6 6 6-6"/></svg></div>
+      <div class="step emph">Tăng Exposure tổng thể + tăng Shadow riêng cho nhân vật → bầu trời trong xanh, nhân vật nổi bật</div>
+    </div>
+  </div>
+
+  <div class="casestudy reveal">
+    <div class="cs-head"><span class="tagchip">Case Study</span><h4>Ansel Adams — Hệ thống Zone System</h4></div>
+    <p>Nhiếp ảnh gia Ansel Adams phát triển Zone System — chia dải sáng tối của một bức ảnh thành 11 vùng (zone), từ đen tuyệt đối đến trắng tuyệt đối, để kiểm soát chính xác chi tiết ở từng vùng khi tráng phim trong phòng tối. Nguyên lý này chính là tiền thân của Highlights/Shadows/Whites/Blacks trong các phần mềm hiện đại.</p>
+    <div class="cs-quote">Kiểm soát từng vùng sáng tối riêng biệt là kỹ thuật đã tồn tại từ trước cả thời kỹ thuật số.</div>
+  </div>
+
+  <div class="recap reveal">
+    <svg viewBox="0 0 24 24" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+    <div><div class="t">Tóm tắt</div><p>Exposure và Contrast chỉnh toàn bộ bức ảnh; Highlights, Shadows, Whites, Blacks cho phép can thiệp chính xác vào từng vùng sáng tối riêng biệt.</p></div>
+  </div>
+
+  <div class="quiz reveal">
+    <span class="tagchip">Quiz</span>
+    <div class="q">Muốn cứu chi tiết thêu trên vùng vải trắng bị cháy sáng, nên dùng công cụ nào?</div>
+    <div class="opts">
+      <button class="opt" data-correct="0"><span class="dot">A</span><span>Giảm Exposure toàn bộ bức ảnh</span></button>
+      <button class="opt" data-correct="1"><span class="dot">B</span><span>Giảm Highlights — chỉ nhắm vào vùng sáng</span></button>
+      <button class="opt" data-correct="0"><span class="dot">C</span><span>Tăng Contrast</span></button>
+    </div>
+    <div class="explain">Highlights chỉ tác động đến vùng sáng, giúp cứu chi tiết ở đó mà không làm tối đi toàn bộ bức ảnh như khi giảm Exposure.</div>
+  </div>
+
+  <div class="practice reveal">
+    <div class="p-head"><svg viewBox="0 0 24 24" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Thực hành</div>
+    <p>Chọn một ảnh có vùng sáng bị cháy hoặc vùng tối bị mất chi tiết.</p>
+    <ul>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Giảm Highlights để cứu chi tiết vùng sáng</span></li>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Tăng Shadow để cứu chi tiết vùng tối</span></li>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Điều chỉnh Whites/Blacks để lấy lại độ "đanh" cho ảnh</span></li>
+    </ul>
+  </div>
+</div></section>
+
+<!-- ============================== CHAPTER 03 — PRESENCE ============================== -->
+<section class="tech" id="c3"><div class="wrap">
+  <div class="tech-head reveal">
+    <div class="tech-num">03</div>
+    <div class="tech-title">
+      <span class="eyebrow" style="margin-bottom:8px">Nhóm công cụ độ nét &amp; độ đậm màu</span>
+      <h2>Presence — Màu Sắc &amp; Độ Nét</h2>
+      <div class="vn">Texture · Clarity · Dehaze · Vibrance · Saturation</div>
+    </div>
+  </div>
+
+  <div class="diagram reveal">
+    <svg viewBox="0 0 460 250" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <circle cx="150" cy="125" r="55" stroke="#3B82F6" stroke-width="2"/>
+      <circle cx="310" cy="125" r="55" stroke="#FFB020" stroke-width="2"/>
+      <g class="anim-dash" stroke="rgba(255,255,255,.25)" stroke-width="1" stroke-dasharray="4 5">
+        <line x1="150" y1="70" x2="150" y2="180"/><line x1="95" y1="125" x2="205" y2="125"/>
+        <line x1="310" y1="70" x2="310" y2="180"/><line x1="255" y1="125" x2="365" y2="125"/>
+      </g>
+      <text x="150" y="128" text-anchor="middle" fill="#7D8590" font-size="10" font-weight="700">TEXTURE</text>
+      <text x="150" y="142" text-anchor="middle" fill="#7D8590" font-size="10" font-weight="700">CLARITY</text>
+      <text x="310" y="128" text-anchor="middle" fill="#FFB020" font-size="10" font-weight="700">VIBRANCE</text>
+      <text x="310" y="142" text-anchor="middle" fill="#FFB020" font-size="10" font-weight="700">SATURATION</text>
+      <text x="230" y="230" text-anchor="middle" fill="#7D8590" font-size="10" font-weight="700">DEHAZE ĐIỀU CHỈNH CẢ HAI VÙNG</text>
+    </svg>
+    <div class="dcap">Một nhóm kiểm soát độ nét bề mặt, một nhóm kiểm soát độ đậm màu sắc.</div>
+  </div>
+
+  <div class="blocks reveal">
+    <div class="block"><div class="lbl">Khái niệm</div><p>Nhóm Presence gồm 5 công cụ: Texture và Clarity kiểm soát độ nét/độ trong; Dehaze kiểm soát cảm giác sương mờ; Vibrance và Saturation kiểm soát độ đậm màu sắc.</p></div>
+    <div class="block"><div class="lbl">Cơ chế</div><p>Texture chỉ tăng độ nét bề mặt (vân, vết xước) mà không đổi màu. Clarity vừa tăng độ nét vừa làm thẫm màu, tạo cảm giác "gai góc". Saturation đổi đều toàn bộ màu sắc; Vibrance chỉ làm nổi bật các màu đang yếu, giữ nguyên các màu đã đậm.</p></div>
+    <div class="block"><div class="lbl">Khi nào dùng</div><ul><li>Giảm Texture cho da mềm mại hơn; tăng cho vật liệu (đá, vải thô) nổi bật chi tiết</li><li>Dehaze giảm để tạo cảm giác mơ màng cho bầu trời; tăng để "xé" sương mù</li><li>Vibrance thay vì Saturation khi muốn giữ tông da tự nhiên nhưng vẫn làm nổi các màu khác</li></ul></div>
+    <div class="block"><div class="lbl">Tác động</div><p>Clarity cao phù hợp cho ảnh cơ bắp, gân guốc, chất liệu thô ráp; Clarity thấp kết hợp Dehaze thấp tạo hiệu ứng "airy" — thông thoáng, mộng mơ, thường dùng cho ảnh cưới.</p></div>
+    <div class="block"><div class="lbl">Ví dụ</div><p>Vipration đã tăng những sắc màu ẩn (xanh, vàng dính trên các viên phấn màu) nổi bật lên trong khi màu đỏ chính vẫn giữ nguyên độ đậm.</p></div>
+    <div class="block"><div class="lbl">Sai lầm thường gặp</div><ul><li>Tăng Saturation quá tay khiến da người ngả màu cam/đỏ không tự nhiên</li><li>Tăng Clarity quá cao trên ảnh chân dung khiến da trông thô, nhiều khuyết điểm</li></ul></div>
+    <div class="block span2"><div class="lbl">Mẹo của DOP</div><p>Với ảnh cưới áo dài: dùng Vibrance thay vì Saturation để giữ tông da cô dâu tự nhiên trong khi vẫn làm nổi màu đỏ, vàng gold đặc trưng của trang phục. Tăng nhẹ Texture riêng cho vùng thêu tay để tôn chi tiết thủ công, nhưng giảm Clarity tổng thể để giữ cảm giác "tươi sáng, tương lai tươi đẹp" phù hợp không khí ảnh cưới.</p></div>
+  </div>
+
+  <table class="mtable reveal">
+    <thead><tr><th>Công cụ</th><th>Ý nghĩa kể chuyện</th></tr></thead>
+    <tbody>
+      <tr><td>Texture</td><td>Độ nét bề mặt — mềm mại hay gai góc, không đổi màu</td></tr>
+      <tr><td>Clarity</td><td>Độ nét + độ thẫm màu — cảm giác chắc khỏe, mạnh mẽ</td></tr>
+      <tr><td>Dehaze</td><td>Cảm giác sương mờ mộng mơ hoặc trong trẻo rõ ràng</td></tr>
+      <tr><td>Vibrance</td><td>Làm nổi màu yếu, giữ nguyên màu đã đậm — an toàn cho da</td></tr>
+      <tr><td>Saturation</td><td>Đổi đều toàn bộ độ đậm màu — dễ mất kiểm soát tông da</td></tr>
+    </tbody>
+  </table>
+
+  <div class="casestudy reveal">
+    <div class="cs-head"><span class="tagchip">Case Study</span><h4>Christopher Doyle — In the Mood for Love (Vương Gia Vệ)</h4></div>
+    <p>Nhà quay phim Christopher Doyle nổi tiếng với những khung hình bão hòa màu sắc đậm đặc và kết cấu bề mặt rõ nét — ánh đèn neon, họa tiết vải áo dài của nhân vật chính được đẩy độ đậm màu và độ nét lên rất cao, tạo nên một bảng màu vừa hoài niệm vừa đầy cảm xúc, trở thành dấu ấn thị giác kinh điển của điện ảnh châu Á.</p>
+    <div class="cs-quote">Độ đậm màu và độ nét bề mặt không chỉ để "đẹp" — chúng có thể trở thành ngôn ngữ cảm xúc riêng của cả bộ phim.</div>
+  </div>
+
+  <div class="recap reveal">
+    <svg viewBox="0 0 24 24" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+    <div><div class="t">Tóm tắt</div><p>Texture/Clarity kiểm soát độ nét bề mặt, Dehaze kiểm soát cảm giác sương mờ, Vibrance/Saturation kiểm soát độ đậm màu — Vibrance an toàn hơn cho tông da.</p></div>
+  </div>
+
+  <div class="quiz reveal">
+    <span class="tagchip">Quiz</span>
+    <div class="q">Vì sao nên ưu tiên dùng Vibrance thay vì Saturation khi chỉnh ảnh có người?</div>
+    <div class="opts">
+      <button class="opt" data-correct="1"><span class="dot">A</span><span>Vibrance chỉ làm nổi các màu yếu, giữ tông da tự nhiên hơn</span></button>
+      <button class="opt" data-correct="0"><span class="dot">B</span><span>Vibrance làm bức ảnh nét hơn Saturation</span></button>
+      <button class="opt" data-correct="0"><span class="dot">C</span><span>Vibrance và Saturation hoàn toàn giống nhau</span></button>
+    </div>
+    <div class="explain">Saturation tăng đều tất cả màu sắc kể cả tông da, dễ gây cháy màu da; Vibrance thông minh hơn, chỉ đẩy các màu đang yếu trong khi giữ nguyên các màu đã đậm như da người.</div>
+  </div>
+
+  <div class="practice reveal">
+    <div class="p-head"><svg viewBox="0 0 24 24" stroke-width="2"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>Thực hành</div>
+    <p>Thử toàn bộ quy trình trên một tấm ảnh chân dung hoặc ảnh áo dài của bạn.</p>
+    <ul>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Cân bằng trắng trước tiên</span></li>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Chỉnh Exposure, Contrast rồi đến Highlights/Shadows</span></li>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Thêm Vibrance nhẹ, so sánh với dùng Saturation</span></li>
+      <li><span class="chk"><svg viewBox="0 0 24 24" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg></span><span>Lưu lại và so sánh ảnh gốc với ảnh đã chỉnh</span></li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="summary" id="summary"><div class="wrap">
+  <span class="eyebrow reveal">Bảng tổng hợp</span>
+  <h2 class="reveal">3 nhóm công cụ · một bảng ghi nhớ</h2>
+  <div class="summary-wrap reveal"><table class="summary-table">
+    <thead><tr><th>Nhóm</th><th>Cơ chế</th><th>Ý nghĩa</th><th>Cảm xúc</th><th>Dùng khi nào</th></tr></thead>
+    <tbody>
+      <tr><td>White Balance</td><td>Kéo nhiệt độ màu nóng/lạnh</td><td>Xác lập tông màu chủ đạo</td><td class="emo">Ấm áp / Tĩnh lặng</td><td>Bước đầu tiên, luôn chỉnh trước</td></tr>
+      <tr><td>Tone</td><td>Exposure/Contrast toàn cục + Highlights/Shadows/Whites/Blacks theo vùng</td><td>Kiểm soát khối sáng tối</td><td class="emo">Kịch tính / Mềm mại</td><td>Cứu chi tiết cháy sáng hoặc bít tối</td></tr>
+      <tr><td>Presence</td><td>Texture/Clarity độ nét + Vibrance/Saturation độ đậm màu</td><td>Định hình chất cảm và sắc độ</td><td class="emo">Gai góc / Mộng mơ</td><td>Hoàn thiện phong cách sau khi đã chỉnh sáng</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section class="teaser"><div class="wrap">
+  <span class="eyebrow reveal">Bài tiếp theo</span>
+  <h2 class="reveal">Hai điều cần nhớ: phân tích trước — công cụ đúng sau</h2>
+  <p class="lead reveal" style="margin:16px auto 0">Biết phân tích một bức ảnh sáng quá hay tối quá, đâu là vùng sáng đâu là vùng tối — rồi mới chọn đúng công cụ cho từng vùng. Chỉ với vài thao tác nhỏ, một bức ảnh tối tăm có thể trở thành một bức ảnh tươi sáng, tràn đầy cảm xúc mùa hè hoặc không khí hạnh phúc của một đám cưới.</p>
+  <div class="cards reveal">
+    <div class="tc"><svg viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2"><path d="M4 20l6-6 4 4 6-10M4 10l6-6 4 4 6-6"/></svg><h4>Color Grading nâng cao</h4><p>Split Toning, HSL, và bảng màu thương hiệu Hà Cúc</p></div>
+    <div class="tc"><svg viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h.01M16 8h.01M8 16h.01M16 16h.01"/></svg><h4>So sánh trước/sau</h4><p>Cách dựng video before/after chuyên nghiệp</p></div>
+  </div>
+  <span class="soon">Sắp ra mắt</span>
+</div></section>
+
+<footer>Composition Lab · Biên soạn từ tư liệu bài giảng nhân Nguyễn Proaction · Dark Cinematic</footer>
+</body>
+<script>
+// Enhance only; content is fully visible without JS.
+document.documentElement.classList.add('js');
+(function(){
+  var els = document.querySelectorAll('.reveal');
+  if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}
+    });
+  },{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+  els.forEach(function(e){io.observe(e);});
+})();
+</script>
+<script>
+/* Interactive quiz + practice checklist — vanilla, no storage. */
+document.addEventListener('click',function(e){
+  var opt=e.target.closest('.quiz .opt');
+  if(opt && !opt.disabled){
+    var quiz=opt.closest('.quiz');
+    quiz.querySelectorAll('.opt').forEach(function(o){
+      o.disabled=true;
+      if(o.getAttribute('data-correct')==='1') o.classList.add('correct');
+    });
+    if(opt.getAttribute('data-correct')!=='1') opt.classList.add('wrong');
+    var ex=quiz.querySelector('.explain'); if(ex) ex.classList.add('show');
+    return;
+  }
+  var li=e.target.closest('.practice li');
+  if(li) li.classList.toggle('done');
+});
+</script>
+</body>
+</html>
